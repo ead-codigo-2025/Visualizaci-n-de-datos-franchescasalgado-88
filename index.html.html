@@ -1,0 +1,1783 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ruta y Accesibilidad Peatonal de Adultos Mayores: Valparaíso y Buenos Aires</title>
+  <style>
+    :root {
+      --bg: #F7F6F2;
+      --surface: #FFFFFF;
+      --ink: #171A1F;
+      --ink-soft: #5A6270;
+      --ink-muted: #88909E;
+      --line: rgba(23, 26, 31, 0.10);
+      --line-strong: rgba(23, 26, 31, 0.22);
+
+      /* Azul = Mejor ruta / preferida */
+      --blue: #1D63B8;
+      --blue-soft: rgba(29, 99, 184, 0.10);
+
+      /* Negro = Peor ruta / no tomaría */
+      --black: #171A1F;
+      --black-soft: rgba(23, 26, 31, 0.08);
+
+      --font-sans: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .mono {
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .view {
+      display: none;
+    }
+
+    .view.active {
+      display: block;
+      min-height: 100vh;
+    }
+
+    /* ================= 1. PORTADA INICIAL ================= */
+    .landing {
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at 50% 48%, rgba(255, 255, 255, 0.68) 0%, rgba(247, 246, 242, 0.90) 78%),
+        var(--bg);
+    }
+
+    .landing-wave-bg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      opacity: 0.92;
+      z-index: 1;
+    }
+
+    .wave-line {
+      fill: none;
+      stroke-linecap: round;
+      vector-effect: non-scaling-stroke;
+    }
+
+    .wave-blue-primary {
+      stroke: #1D63B8;
+      stroke-width: 4.2;
+      stroke-opacity: 0.78;
+      animation: driftBlueA 9s ease-in-out infinite alternate;
+    }
+
+    .wave-blue-secondary {
+      stroke: #2474D4;
+      stroke-width: 3.2;
+      stroke-opacity: 0.56;
+      stroke-dasharray: 28 12;
+      animation: driftBlueB 11.5s ease-in-out infinite alternate;
+    }
+
+    .wave-black-primary {
+      stroke: #171A1F;
+      stroke-width: 4.2;
+      stroke-opacity: 0.72;
+      animation: driftBlackA 10s ease-in-out infinite alternate;
+    }
+
+    .wave-black-secondary {
+      stroke: #171A1F;
+      stroke-width: 3.1;
+      stroke-opacity: 0.50;
+      stroke-dasharray: 22 14;
+      animation: driftBlackB 12.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes driftBlueA {
+      0% { transform: translate3d(-26px, -10px, 0) scaleX(1.02); }
+      50% { transform: translate3d(14px, 12px, 0) scaleX(1.0); }
+      100% { transform: translate3d(32px, -8px, 0) scaleX(1.03); }
+    }
+
+    @keyframes driftBlueB {
+      0% { transform: translate3d(24px, 10px, 0); stroke-dashoffset: 0; }
+      100% { transform: translate3d(-28px, -12px, 0); stroke-dashoffset: -120; }
+    }
+
+    @keyframes driftBlackA {
+      0% { transform: translate3d(22px, 12px, 0) scaleX(1.01); }
+      50% { transform: translate3d(-16px, -10px, 0) scaleX(1.03); }
+      100% { transform: translate3d(-30px, 9px, 0) scaleX(1.0); }
+    }
+
+    @keyframes driftBlackB {
+      0% { transform: translate3d(-22px, -9px, 0); stroke-dashoffset: 0; }
+      100% { transform: translate3d(26px, 13px, 0); stroke-dashoffset: 110; }
+    }
+
+    /* ================= ANIMACIONES CONTINUAS Y DE ENTRADA ================= */
+    @keyframes drawTrace {
+      0% {
+        stroke-dashoffset: 1600;
+        opacity: 0.25;
+      }
+      100% {
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+    }
+
+    @keyframes flowForward {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: -72; }
+    }
+
+    @keyframes flowAvoided {
+      0% { stroke-dashoffset: 0; }
+      100% { stroke-dashoffset: 72; }
+    }
+
+    @keyframes haloPulseBlue {
+      0%, 100% { stroke-opacity: 0.14; stroke-width: 16; }
+      50% { stroke-opacity: 0.34; stroke-width: 24; }
+    }
+
+    @keyframes haloPulseBlack {
+      0%, 100% { stroke-opacity: 0.12; stroke-width: 15; }
+      50% { stroke-opacity: 0.26; stroke-width: 22; }
+    }
+
+    @keyframes ambientGridFloat {
+      0% { transform: translate3d(0px, 0px, 0); }
+      50% { transform: translate3d(4px, -4px, 0); }
+      100% { transform: translate3d(-3px, 3px, 0); }
+    }
+
+    @keyframes nodeBreath {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.22); }
+    }
+
+    .route-draw-in {
+      stroke-dasharray: 1600;
+      stroke-dashoffset: 1600;
+      animation: drawTrace 1.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .route-pulse-blue {
+      stroke-dasharray: 20 16;
+      animation: flowForward 1.55s linear infinite;
+    }
+
+    .route-pulse-black {
+      stroke-dasharray: 18 18;
+      animation: flowAvoided 1.9s linear infinite;
+    }
+
+    .route-halo-blue {
+      animation: haloPulseBlue 2.3s ease-in-out infinite;
+    }
+
+    .route-halo-black {
+      animation: haloPulseBlack 2.3s ease-in-out infinite;
+    }
+
+    .ambient-grid-layer {
+      animation: ambientGridFloat 14s ease-in-out infinite alternate;
+    }
+
+    .interactive-route-group {
+      cursor: pointer;
+      transition: opacity 0.22s ease, filter 0.22s ease;
+    }
+
+    .interactive-route-group:hover {
+      filter: drop-shadow(0 4px 12px rgba(23, 26, 31, 0.16));
+    }
+
+    .street-ribbon {
+      cursor: pointer;
+      transition: stroke 0.2s ease, stroke-width 0.2s ease, opacity 0.2s ease;
+    }
+
+    .street-ribbon:hover {
+      stroke: rgba(29, 99, 184, 0.24);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .wave-blue-primary,
+      .wave-blue-secondary,
+      .wave-black-primary,
+      .wave-black-secondary,
+      .route-draw-in,
+      .route-pulse-blue,
+      .route-pulse-black,
+      .route-halo-blue,
+      .route-halo-black,
+      .ambient-grid-layer {
+        animation: none;
+        stroke-dashoffset: 0;
+        opacity: 1;
+      }
+    }
+
+    .landing-top {
+      position: relative;
+      z-index: 2;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .landing-brand {
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-soft);
+      background: rgba(255, 255, 255, 0.75);
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      backdrop-filter: blur(6px);
+    }
+
+    .landing-legend {
+      display: flex;
+      align-items: center;
+      gap: 1rem;
+      font-size: 0.78rem;
+      color: var(--ink);
+      background: rgba(255, 255, 255, 0.82);
+      padding: 0.35rem 0.85rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      backdrop-filter: blur(6px);
+    }
+
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-weight: 500;
+    }
+
+    .leg-line-blue {
+      width: 22px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--blue);
+    }
+
+    .leg-line-black {
+      width: 22px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--black);
+    }
+
+    .landing-center {
+      position: relative;
+      z-index: 2;
+      max-width: 940px;
+      margin: auto;
+      padding: 2rem 2rem 3.5rem;
+      text-align: center;
+    }
+
+    .landing-eyebrow {
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--ink-soft);
+      margin-bottom: 1.1rem;
+    }
+
+    .landing-title {
+      font-weight: 700;
+      font-size: clamp(2.2rem, 4.8vw, 4.1rem);
+      line-height: 1.08;
+      letter-spacing: -0.025em;
+      color: var(--ink);
+      margin-bottom: 2.2rem;
+      text-shadow: 0 1px 18px rgba(247, 246, 242, 0.9);
+    }
+
+    .cta-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.88rem 1.75rem;
+      border-radius: 999px;
+      border: 1px solid var(--line-strong);
+      background: var(--surface);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 0.9rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      cursor: pointer;
+      box-shadow: 0 10px 28px rgba(23, 26, 31, 0.08);
+      transition: all 0.2s ease;
+    }
+
+    .cta-pill:hover {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+      transform: translateY(-1px);
+    }
+
+    /* ================= BARRA SUPERIOR COMPACTA ================= */
+    .app-header {
+      background: rgba(247, 246, 242, 0.88);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--line);
+      position: sticky;
+      top: 0;
+      z-index: 40;
+    }
+
+    .app-header-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      padding: 0.65rem 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.85rem;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.9rem;
+      flex-wrap: wrap;
+    }
+
+    .back-link {
+      background: none;
+      border: none;
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+      padding: 0.25rem 0;
+    }
+
+    .back-link:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    .header-title {
+      font-weight: 700;
+      font-size: 1.02rem;
+      letter-spacing: -0.015em;
+      line-height: 1.15;
+      color: var(--ink);
+    }
+
+    .main-tabs {
+      display: inline-flex;
+      background: rgba(255, 255, 255, 0.75);
+      padding: 0.2rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      gap: 0.2rem;
+    }
+
+    .main-tab-btn {
+      border: none;
+      background: transparent;
+      padding: 0.42rem 0.95rem;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .main-tab-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    /* ================= 2. VISUALIZACION LIBRE (SIN ENCASILLAR EN CUADRADOS) ================= */
+    .viz-open-space {
+      width: 100%;
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 0.9rem 1.5rem 2.2rem;
+      position: relative;
+    }
+
+    .route-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.75rem;
+    }
+
+    .city-switch {
+      display: inline-flex;
+      gap: 0.25rem;
+      background: rgba(255, 255, 255, 0.72);
+      backdrop-filter: blur(8px);
+      padding: 0.22rem;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+    }
+
+    .city-btn {
+      border: none;
+      background: transparent;
+      padding: 0.38rem 0.92rem;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--ink-soft);
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .city-btn.active {
+      background: var(--ink);
+      color: var(--surface);
+    }
+
+    .route-selector-strip {
+      display: flex;
+      align-items: center;
+      gap: 0.32rem;
+      flex-wrap: wrap;
+    }
+
+    .route-chip {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.32rem 0.68rem;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .route-chip:hover {
+      border-color: var(--line-strong);
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    .route-chip.active {
+      background: var(--ink);
+      color: var(--surface);
+      border-color: var(--ink);
+    }
+
+    .layer-toggle-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      flex-wrap: wrap;
+    }
+
+    .layer-btn {
+      border: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.72);
+      color: var(--ink-soft);
+      font-family: var(--font-sans);
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 0.32rem 0.72rem;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.38rem;
+      transition: all 0.16s ease;
+    }
+
+    .layer-btn.active {
+      border-color: var(--ink);
+      color: var(--ink);
+      background: var(--surface);
+    }
+
+    /* Encabezado flotante libre sobre el lienzo abierto */
+    .open-viz-header {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 1rem;
+      flex-wrap: wrap;
+      padding: 0.25rem 0.15rem 0.45rem;
+    }
+
+    .open-route-title {
+      font-weight: 700;
+      font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+      letter-spacing: -0.025em;
+      line-height: 1.12;
+      color: var(--ink);
+    }
+
+    .open-route-sub {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      margin-top: 0.2rem;
+    }
+
+    .open-legend-inline {
+      display: flex;
+      align-items: center;
+      gap: 1.1rem;
+      font-size: 0.76rem;
+      color: var(--ink-soft);
+      flex-wrap: wrap;
+    }
+
+    /* Lienzo fluido sin bordes ni cajas encerradas */
+    .abstract-flow-stage {
+      width: 100%;
+      position: relative;
+      overflow: visible;
+    }
+
+    .abstract-flow-stage svg {
+      width: 100%;
+      min-height: 580px;
+      max-height: 82vh;
+      height: auto;
+      display: block;
+      overflow: visible;
+    }
+
+    /* Tooltip flotante al pasar el cursor por las líneas o calles */
+    .hover-pill-tooltip {
+      position: fixed;
+      pointer-events: none;
+      z-index: 120;
+      background: rgba(23, 26, 31, 0.94);
+      color: #FFFFFF;
+      padding: 0.48rem 0.85rem;
+      border-radius: 999px;
+      font-family: var(--font-sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      box-shadow: 0 10px 26px rgba(23, 26, 31, 0.22);
+      transform: translate(-50%, -135%);
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      white-space: nowrap;
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+
+    .hover-pill-tooltip.visible {
+      opacity: 1;
+      transform: translate(-50%, -148%);
+    }
+
+    .tooltip-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+
+    /* Pie sutil sin recuadros debajo de la visualización abierta */
+    .open-synthesis-strip {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 1.25rem;
+      padding-top: 0.65rem;
+      margin-top: 0.35rem;
+      border-top: 1px solid var(--line);
+      font-size: 0.82rem;
+    }
+
+    .synth-item {
+      flex: 1 1 320px;
+      display: flex;
+      align-items: baseline;
+      gap: 0.6rem;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .synth-tag {
+      font-size: 0.7rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      flex-shrink: 0;
+    }
+
+    .synth-tag.blue { color: var(--blue); }
+    .synth-tag.black { color: var(--black); }
+
+    /* ================= 3. PESTAÑA DATOS GENERALES ================= */
+    .data-container {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 2rem 1.75rem 3.5rem;
+    }
+
+    .data-intro {
+      margin-bottom: 1.75rem;
+    }
+
+    .data-intro h2 {
+      font-weight: 700;
+      font-size: 1.9rem;
+      letter-spacing: -0.02em;
+      line-height: 1.15;
+      margin-bottom: 0.4rem;
+    }
+
+    .data-intro p {
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      max-width: 68ch;
+    }
+
+    .metrics-row {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.75rem;
+    }
+
+    .metric-box {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.1rem 1.2rem;
+    }
+
+    .metric-val {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      font-size: 1.9rem;
+      letter-spacing: -0.02em;
+      line-height: 1.08;
+    }
+
+    .metric-lbl {
+      font-size: 0.82rem;
+      font-weight: 700;
+      margin-top: 0.25rem;
+    }
+
+    .metric-note {
+      font-size: 0.72rem;
+      color: var(--ink-muted);
+      margin-top: 0.25rem;
+    }
+
+    .data-grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .data-panel {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 1.25rem;
+    }
+
+    .data-panel-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      margin-bottom: 0.9rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .bar-item {
+      margin-bottom: 0.75rem;
+    }
+
+    .bar-item:last-child { margin-bottom: 0; }
+
+    .bar-top {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.78rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .bar-track {
+      height: 8px;
+      background: var(--bg);
+      border-radius: 999px;
+      overflow: hidden;
+      display: flex;
+    }
+
+    .fill-blue { background: var(--blue); height: 100%; }
+    .fill-black { background: var(--black); height: 100%; }
+
+    .quotes-list {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .q-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 1rem 1.1rem;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .q-text {
+      font-style: italic;
+      font-size: 0.96rem;
+      line-height: 1.42;
+      color: var(--ink);
+    }
+
+    .q-meta {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      color: var(--ink-muted);
+      border-top: 1px solid var(--line);
+      padding-top: 0.55rem;
+    }
+
+    .table-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow-x: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+    }
+
+    th, td {
+      padding: 0.7rem 0.85rem;
+      text-align: left;
+      border-bottom: 1px solid var(--line);
+      vertical-align: top;
+    }
+
+    th {
+      font-size: 0.7rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      background: #FAF9F6;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    @media (max-width: 920px) {
+      .metrics-row,
+      .data-grid-2,
+      .quotes-list {
+        grid-template-columns: 1fr;
+      }
+
+      .abstract-flow-stage svg {
+        min-height: 430px;
+        max-height: 72vh;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Tooltip flotante interactivo -->
+  <div id="hoverTooltip" class="hover-pill-tooltip" role="status" aria-live="polite">
+    <span id="tooltipDot" class="tooltip-dot"></span>
+    <span id="tooltipText"></span>
+  </div>
+
+  <!-- ==================== 1. INICIO / PORTADA ==================== -->
+  <section id="view-landing" class="view landing active">
+    <svg class="landing-wave-bg" viewBox="0 0 1440 900" preserveAspectRatio="none" aria-hidden="true">
+      <path class="wave-line wave-blue-primary" d="M-80,350 C190,260 450,440 720,355 C990,270 1240,445 1520,350" />
+      <path class="wave-line wave-blue-secondary" d="M-80,395 C220,310 470,485 720,400 C970,315 1220,485 1520,395" />
+      <path class="wave-line wave-blue-primary" d="M-80,555 C210,465 480,645 720,560 C960,475 1220,645 1520,555" />
+
+      <path class="wave-line wave-black-primary" d="M-80,445 C200,535 460,355 720,445 C980,535 1230,360 1520,445" />
+      <path class="wave-line wave-black-secondary" d="M-80,505 C230,590 480,415 720,505 C960,595 1210,420 1520,505" />
+      <path class="wave-line wave-black-primary" d="M-80,615 C190,695 450,530 720,615 C990,700 1240,535 1520,615" />
+    </svg>
+
+    <div class="landing-top">
+      <span class="landing-brand">Valparaíso · Buenos Aires</span>
+      <div class="landing-legend">
+        <span class="leg-item"><span class="leg-line-blue"></span> Azul: mejor ruta</span>
+        <span class="leg-item"><span class="leg-line-black"></span> Negro: peor ruta (no tomaría)</span>
+      </div>
+    </div>
+
+    <div class="landing-center">
+      <p class="landing-eyebrow">Estudio de Movilidad Peatonal</p>
+      <h1 class="landing-title">
+        Ruta y Accesibilidad Peatonal de Adultos Mayores: Valparaíso y Buenos Aires
+      </h1>
+      <button type="button" id="btnEnterViz" class="cta-pill">
+        <span>Ir a la visualización de rutas</span>
+        <span>→</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- ==================== 2. APP PRINCIPAL ==================== -->
+  <div id="view-app" class="view">
+    <header class="app-header">
+      <div class="app-header-inner">
+        <div class="header-left">
+          <button type="button" id="btnBackCover" class="back-link">← Portada</button>
+          <span class="header-title">Ruta y Accesibilidad Peatonal de Adultos Mayores: Valparaíso y Buenos Aires</span>
+        </div>
+
+        <nav class="main-tabs" aria-label="Pestañas principales">
+          <button type="button" class="main-tab-btn active" data-main-tab="viz">Visualización de rutas</button>
+          <button type="button" class="main-tab-btn" data-main-tab="data">Datos generales</button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- PESTAÑA A: VISUALIZACION DE RUTAS ABIERTA Y ABSTRACTA -->
+    <main id="tab-viz" class="viz-open-space">
+      <div class="route-toolbar">
+        <div class="city-switch" role="group" aria-label="Seleccionar territorio o vista conjunta">
+          <button type="button" class="city-btn active" data-city="ALL">Total (Valparaíso + Buenos Aires)</button>
+          <button type="button" class="city-btn" data-city="ARG">Buenos Aires</button>
+          <button type="button" class="city-btn" data-city="CL">Valparaíso</button>
+        </div>
+
+        <div id="routeChips" class="route-selector-strip" role="group" aria-label="Seleccionar recorrido"></div>
+
+        <div class="layer-toggle-group" role="group" aria-label="Filtrar trazos">
+          <button type="button" class="layer-btn active" data-layer="both">Ambos</button>
+          <button type="button" class="layer-btn" data-layer="preferred"><span class="leg-line-blue"></span> Azul</button>
+          <button type="button" class="layer-btn" data-layer="avoided"><span class="leg-line-black"></span> Negro</button>
+          <button type="button" id="btnReplayRoute" class="layer-btn" title="Repetir animación de trazos">↻ Animar</button>
+        </div>
+      </div>
+
+      <div class="open-viz-header">
+        <div>
+          <h2 id="vizRouteTitle" class="open-route-title">Síntesis Total — Valparaíso y Buenos Aires (13 recorridos superpuestos)</h2>
+          <p id="vizRouteSub" class="open-route-sub">Pasa el cursor sobre cualquier línea o eje para revelar el nombre de la calle y el recorrido correspondiente.</p>
+        </div>
+        <div class="open-legend-inline">
+          <span class="leg-item"><span class="leg-line-blue"></span> Azul: mejor ruta / preferida</span>
+          <span class="leg-item"><span class="leg-line-black"></span> Negro: peor ruta / no tomaría</span>
+        </div>
+      </div>
+
+      <!-- Lienzo abstracto abierto sin bordes ni encasillamiento -->
+      <div class="abstract-flow-stage">
+        <svg id="routeSvg" viewBox="0 0 1200 640" role="img" aria-label="Visualización abstracta de rutas peatonales en azul y negro con nombres de calles al pasar el cursor"></svg>
+      </div>
+
+      <div class="open-synthesis-strip">
+        <div class="synth-item">
+          <span class="synth-tag blue">Azul · Mejor ruta</span>
+          <span id="vizBlueText"></span>
+        </div>
+        <div class="synth-item">
+          <span class="synth-tag black">Negro · Peor ruta</span>
+          <span id="vizBlackText"></span>
+        </div>
+      </div>
+    </main>
+
+    <!-- PESTAÑA B: DATOS GENERALES -->
+    <section id="tab-data" class="data-container" style="display:none;">
+      <div class="data-intro">
+        <h2>Datos generales del levantamiento</h2>
+        <p>
+          Información consolidada de encuestas, observaciones en terreno y registro de recorridos en Valparaíso (Barrio Puerto) y Buenos Aires (Plaza Lavalle / Tribunales).
+        </p>
+      </div>
+
+      <div class="metrics-row">
+        <div class="metric-box">
+          <div class="metric-val">96</div>
+          <div class="metric-lbl">Encuestas aplicadas</div>
+          <div class="metric-note">56 Valparaíso · 40 Buenos Aires</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">2,91 / 5</div>
+          <div class="metric-lbl">Dificultad media en Valparaíso</div>
+          <div class="metric-note">vs. 1,70 / 5 en Buenos Aires</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">319</div>
+          <div class="metric-lbl">Adultos mayores observados</div>
+          <div class="metric-note">211 Valparaíso · 108 Buenos Aires</div>
+        </div>
+        <div class="metric-box">
+          <div class="metric-val">21</div>
+          <div class="metric-lbl">Capturas de recorridos revisadas</div>
+          <div class="metric-note">ARG (T02–T14) y tableros CL</div>
+        </div>
+      </div>
+
+      <div class="data-grid-2">
+        <div class="data-panel">
+          <div class="data-panel-title">
+            <span>Valparaíso · Menciones por calle</span>
+            <span class="mono" style="font-size:0.7rem;color:var(--ink-muted)">Azul = Menor dif. · Negro = Mayor dif.</span>
+          </div>
+          <div id="clBars"></div>
+        </div>
+
+        <div class="data-panel">
+          <div class="data-panel-title">
+            <span>Buenos Aires · Menciones por calle</span>
+            <span class="mono" style="font-size:0.7rem;color:var(--ink-muted)">Azul = Menor dif. · Negro = Mayor dif.</span>
+          </div>
+          <div id="argBars"></div>
+        </div>
+      </div>
+
+      <div class="quotes-list">
+        <article class="q-card">
+          <p class="q-text">“Prefiere caminar más desde Serrano a Prat incluso bajando tras pasar por Sotomayor que hacer un viaje corto por Cochrane o Blanco.”</p>
+          <div class="q-meta">VALPARAÍSO · FICHA 1 · 70–79 AÑOS</div>
+        </article>
+        <article class="q-card">
+          <p class="q-text">“En las calles no caben las sillas de rueda. El único acceso amplio es Sotomayor. Hace falta lugar adecuado para la gente mayor.”</p>
+          <div class="q-meta">BARRIO PUERTO · 72 AÑOS</div>
+        </article>
+        <article class="q-card">
+          <p class="q-text">“Está todo bien cuidado; tomo el Obelisco como punto de referencia cada vez que vengo.”</p>
+          <div class="q-meta">BUENOS AIRES · ENCUESTA</div>
+        </article>
+      </div>
+
+      <div class="data-grid-2">
+        <div class="data-panel">
+          <div class="data-panel-title">
+            <span>Distribución de dificultad percibida (Encuestas)</span>
+            <span class="mono" style="font-size:0.7rem;color:var(--ink-muted)">Escala 1–5 · CL n=56 / ARG n=40</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Nivel</th>
+                <th>Barrio Puerto (Valparaíso)</th>
+                <th>Buenos Aires</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono">1 (Baja)</td>
+                <td>13 (23,2 %)</td>
+                <td>20 (50,0 %)</td>
+              </tr>
+              <tr>
+                <td class="mono">2</td>
+                <td>12 (21,4 %)</td>
+                <td>14 (35,0 %)</td>
+              </tr>
+              <tr>
+                <td class="mono">3</td>
+                <td>10 (17,9 %)</td>
+                <td>4 (10,0 %)</td>
+              </tr>
+              <tr>
+                <td class="mono">4</td>
+                <td>9 (16,1 %)</td>
+                <td>2 (5,0 %)</td>
+              </tr>
+              <tr>
+                <td class="mono">5 (Alta)</td>
+                <td>12 (21,4 %)</td>
+                <td>0 (0,0 %)</td>
+              </tr>
+              <tr>
+                <td><strong>Media / Mediana</strong></td>
+                <td><strong>2,91 / Med. 3,0</strong></td>
+                <td><strong>1,70 / Med. 1,5</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="data-panel">
+          <div class="data-panel-title">
+            <span>Rango de edades (Encuestas)</span>
+            <span class="mono" style="font-size:0.7rem;color:var(--ink-muted)">CL n=56 / ARG n=40</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Rango etario</th>
+                <th>Barrio Puerto (Valparaíso)</th>
+                <th>Buenos Aires</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>60–69 años</td>
+                <td>21 (37,5 %)</td>
+                <td>18 (45,0 %)</td>
+              </tr>
+              <tr>
+                <td>70–79 años</td>
+                <td>23 (41,1 %)</td>
+                <td>17 (42,5 %)</td>
+              </tr>
+              <tr>
+                <td>80 o + años</td>
+                <td>9 (16,1 %)</td>
+                <td>5 (12,5 %)</td>
+              </tr>
+              <tr>
+                <td>-60 años</td>
+                <td>2 (3,6 %)</td>
+                <td>0 (0,0 %)</td>
+              </tr>
+              <tr>
+                <td>Sin dato</td>
+                <td>1 (1,8 %)</td>
+                <td>0 (0,0 %)</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="data-panel" style="margin-bottom:1.5rem;">
+        <div class="data-panel-title">
+          <span>Conteo de adultos mayores con dificultades (Condiciones físicas y sensoriales · 15 min)</span>
+          <span class="mono" style="font-size:0.7rem;color:var(--ink-muted)">CL 25 fichas / ARG 10 fichas</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Observación (15 min)</th>
+              <th>Barrio Puerto (Valparaíso)</th>
+              <th>Buenos Aires</th>
+              <th>Solo dimensión «Física» (CL 14 / ARG 3)</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td><strong>Con dificultad observable</strong></td>
+              <td><strong>50</strong></td>
+              <td><strong>18</strong></td>
+              <td>40 (CL) / 5 (ARG)</td>
+            </tr>
+            <tr>
+              <td>Sin dificultad observable</td>
+              <td>71</td>
+              <td>85</td>
+              <td>52 (CL) / 32 (ARG)</td>
+            </tr>
+            <tr>
+              <td>No se puede determinar</td>
+              <td>89</td>
+              <td>5</td>
+              <td>53 (CL) / 1 (ARG)</td>
+            </tr>
+            <tr>
+              <td><strong>Total adultos mayores</strong></td>
+              <td><strong>211</strong></td>
+              <td><strong>108</strong></td>
+              <td>146 (CL) / 38 (ARG)</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Territorio</th>
+              <th>Recorrido</th>
+              <th>Azul (mejor ruta)</th>
+              <th>Negro (peor ruta / no tomaría)</th>
+            </tr>
+          </thead>
+          <tbody id="dataTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DATA = {
+      ARG: {
+        cityLabel: "Buenos Aires",
+        vCols: ["Av. Corrientes", "Lavalle", "Libertad", "Tucumán", "Viamonte", "Av. Córdoba"],
+        hRows: ["Uruguay", "Talcahuano", "Libertad (Sur)", "Cerrito"],
+        routes: [
+          {
+            id: "T02",
+            label: "T02",
+            city: "Buenos Aires",
+            title: "Recorrido T02 — Buenos Aires",
+            sub: "Conexión central por Talcahuano / Plaza Lavalle frente a desvío por Uruguay y Viamonte",
+            blueStreets: "Talcahuano · Plaza Lavalle · Libertad",
+            blackStreets: "Uruguay · Viamonte · Cerrito",
+            blueText: "Talcahuano, Plaza Lavalle y eje hacia Libertad.",
+            blackText: "Franja superior por Uruguay y descenso por Viamonte hacia Cerrito.",
+            bluePath: [[2, 0.5], [2.5, 1.0], [3, 1.2], [3, 2.0]],
+            blackPath: [[2, 0.15], [4.3, 0.15], [4.3, 2.8], [3.5, 2.8]]
+          },
+          {
+            id: "T03",
+            label: "T03",
+            city: "Buenos Aires",
+            title: "Recorrido T03 — Buenos Aires",
+            sub: "Eje de Libertad frente a desvío hacia Cerrito y Av. Córdoba",
+            blueStreets: "Libertad · Tucumán · Av. Córdoba",
+            blackStreets: "Talcahuano · Viamonte · Cerrito",
+            blueText: "Nodo central en Libertad avanzando hacia el oriente.",
+            blackText: "Avance hacia Viamonte y quiebre recto hacia Cerrito / Av. Córdoba.",
+            bluePath: [[2, 1.15], [2.2, 2.1], [4.8, 2.1], [5.5, 2.8]],
+            blackPath: [[2.1, 1.1], [4.2, 1.1], [4.3, 2.9], [5.4, 2.85]]
+          },
+          {
+            id: "T04",
+            label: "T04",
+            city: "Buenos Aires",
+            title: "Recorrido T04 — Buenos Aires",
+            sub: "Travesía horizontal por Libertad frente al borde inferior de Cerrito",
+            blueStreets: "Av. Corrientes · Libertad · Viamonte",
+            blackStreets: "Av. Corrientes · Cerrito · Viamonte",
+            blueText: "Cruce transversal por la franja de Libertad desde Av. Corrientes.",
+            blackText: "Borde inferior por Cerrito desde Av. Corrientes hacia el oriente.",
+            bluePath: [[0.5, 2.05], [2.5, 2.0], [4.5, 2.08]],
+            blackPath: [[0.6, 2.9], [2.5, 2.92], [4.4, 2.88]]
+          },
+          {
+            id: "T09",
+            label: "T09",
+            city: "Buenos Aires",
+            title: "Recorrido T09 — Buenos Aires",
+            sub: "Trayecto inferior sobre Cerrito hacia Av. Corrientes",
+            blueStreets: "Av. Córdoba · Cerrito · Av. Corrientes",
+            blackStreets: "Lavalle · Cerrito",
+            blueText: "Desplazamiento por el eje sur (Cerrito) hacia Av. Corrientes.",
+            blackText: "Tramo acotado en el sector inferior hacia Lavalle / Cerrito.",
+            bluePath: [[5.5, 2.85], [3.0, 2.92], [0.8, 2.82]],
+            blackPath: [[0.8, 2.82], [1.2, 2.5]]
+          },
+          {
+            id: "T10",
+            label: "T10",
+            city: "Buenos Aires",
+            title: "Recorrido T10 — Buenos Aires",
+            sub: "Descenso desde Uruguay hacia Talcahuano frente a corredor Viamonte",
+            blueStreets: "Uruguay · Libertad · Talcahuano",
+            blackStreets: "Uruguay · Viamonte · Cerrito",
+            blueText: "Descenso directo desde Uruguay hacia Talcahuano y Libertad.",
+            blackText: "Tramo superior hacia el oriente y bajada por Viamonte hacia Cerrito.",
+            bluePath: [[2.1, 0.2], [2.1, 1.5], [2.1, 2.3]],
+            blackPath: [[2.1, 0.15], [4.6, 0.15], [4.7, 2.35], [3.3, 2.35], [3.3, 2.75]]
+          },
+          {
+            id: "T11",
+            label: "T11",
+            city: "Buenos Aires",
+            title: "Recorrido T11 — Buenos Aires",
+            sub: "Vínculo central de Talcahuano / Libertad frente a conexión norte-oriente",
+            blueStreets: "Talcahuano · Libertad · Tucumán",
+            blackStreets: "Av. Corrientes · Uruguay · Viamonte",
+            blueText: "Articulación del eje central (Talcahuano / Libertad) con el oriente.",
+            blackText: "Conexión desde Av. Corrientes con el borde superior de Uruguay y Viamonte.",
+            bluePath: [[2.0, 0.3], [2.0, 1.8], [3.8, 1.8]],
+            blackPath: [[0.7, 2.2], [0.9, 0.3], [4.4, 0.3], [4.5, 2.6]]
+          },
+          {
+            id: "T12",
+            label: "T12",
+            city: "Buenos Aires",
+            title: "Recorrido T12 — Buenos Aires",
+            sub: "Travesía entre Lavalle, Talcahuano y Plaza Lavalle",
+            blueStreets: "Uruguay · Lavalle · Talcahuano",
+            blackStreets: "Lavalle · Libertad · Viamonte",
+            blueText: "Enlace entre Uruguay / Lavalle con Talcahuano y Plaza Lavalle.",
+            blackText: "Quiebre entre Lavalle, Libertad y el entorno de Viamonte.",
+            bluePath: [[2.1, 0.25], [2.4, 1.1], [3.1, 1.4]],
+            blackPath: [[2.0, 0.3], [1.6, 1.8], [3.2, 1.8], [3.3, 2.55]]
+          },
+          {
+            id: "T13",
+            label: "T13",
+            city: "Buenos Aires",
+            title: "Recorrido T13 — Buenos Aires",
+            sub: "Conexión desde Uruguay / Lavalle hacia Talcahuano y Libertad",
+            blueStreets: "Uruguay · Lavalle · Talcahuano",
+            blackStreets: "Viamonte · Libertad · Av. Corrientes",
+            blueText: "Bajada desde Uruguay / Lavalle hacia Libertad y Talcahuano.",
+            blackText: "Recorrido desde Viamonte hacia Libertad y Av. Corrientes.",
+            bluePath: [[2.1, 0.25], [2.2, 1.4], [3.2, 1.7]],
+            blackPath: [[4.3, 0.7], [4.4, 2.1], [0.6, 2.1]]
+          },
+          {
+            id: "T14",
+            label: "T14",
+            city: "Buenos Aires",
+            title: "Recorrido T14 — Buenos Aires",
+            sub: "Eje central hacia Talcahuano / Libertad frente a desvío hacia Cerrito",
+            blueStreets: "Uruguay · Talcahuano · Libertad",
+            blackStreets: "Lavalle · Libertad · Cerrito",
+            blueText: "Conexión superior hacia el eje central de Talcahuano y Libertad.",
+            blackText: "Enlace desde el nodo central de Libertad hacia Cerrito.",
+            bluePath: [[2.1, 0.25], [2.3, 1.5], [3.1, 2.2]],
+            blackPath: [[1.9, 1.2], [1.6, 2.2], [3.2, 2.25]]
+          }
+        ]
+      },
+      CL: {
+        cityLabel: "Valparaíso",
+        vCols: ["Prat", "Sotomayor", "Serrano", "Cochrane", "Blanco", "San Martín"],
+        hRows: ["Sotomayor (N)", "Cochrane", "Blanco", "Errázuriz"],
+        routes: [
+          {
+            id: "CL-1",
+            label: "CL-1",
+            city: "Valparaíso",
+            title: "Tablero Barrio Puerto — Vista 01 (Valparaíso)",
+            sub: "Circulación por Serrano / Sotomayor frente a tramos de Cochrane y Errázuriz",
+            blueStreets: "Sotomayor · Serrano · Blanco",
+            blackStreets: "Sotomayor · Cochrane · Errázuriz",
+            blueText: "Avance por los ejes superiores (Sotomayor / Serrano) hacia el oriente.",
+            blackText: "Tramos de mayor exigencia entre Sotomayor, Cochrane y Errázuriz.",
+            bluePath: [[1.6, 0.2], [4.8, 0.25], [4.8, 2.1], [2.2, 2.1]],
+            blackPath: [[1.5, 0.3], [1.5, 2.9], [3.5, 2.9]]
+          },
+          {
+            id: "CL-2",
+            label: "CL-2",
+            city: "Valparaíso",
+            title: "Tablero Barrio Puerto — Vista 02 (Valparaíso)",
+            sub: "Recorrido por Sotomayor / Serrano frente a tramos de Blanco y Errázuriz",
+            blueStreets: "Sotomayor · Serrano · San Martín",
+            blackStreets: "Sotomayor · Blanco · Errázuriz",
+            blueText: "Corredor norte por Serrano conectando hacia San Martín.",
+            blackText: "Bajada por Sotomayor hacia Blanco y Errázuriz.",
+            bluePath: [[1.6, 0.25], [2.2, 1.2], [2.2, 2.15], [5.2, 2.15]],
+            blackPath: [[1.4, 0.3], [1.4, 2.85], [3.2, 2.85]]
+          },
+          {
+            id: "CL-3",
+            label: "CL-3",
+            city: "Valparaíso",
+            title: "Tablero Barrio Puerto — Vista 03 (Valparaíso)",
+            sub: "Avance hacia San Martín y calle Clave frente a tramo inferior de Errázuriz",
+            blueStreets: "Sotomayor · Serrano · San Martín",
+            blackStreets: "Cochrane · Blanco · Errázuriz",
+            blueText: "Eje superior e intermedio hacia San Martín y entorno de calle Clave.",
+            blackText: "Tramo inferior sobre Errázuriz de mayor complejidad peatonal.",
+            bluePath: [[1.7, 0.2], [4.6, 0.2], [4.6, 1.4], [5.3, 1.4]],
+            blackPath: [[1.5, 1.2], [1.5, 2.8], [4.5, 2.8]]
+          },
+          {
+            id: "CL-4",
+            label: "CL-4",
+            city: "Valparaíso",
+            title: "Tablero Barrio Puerto — Serrano (Azul) y Clave (Negro)",
+            sub: "Recorrido horizontal por Serrano en azul frente a descenso vertical por Clave en negro",
+            blueStreets: "Sotomayor · Serrano",
+            blackStreets: "Clave (franja vertical derecha)",
+            blueText: "Trazo horizontal continuo sobre Serrano desde Sotomayor hacia el oriente.",
+            blackText: "Trazos verticales descendentes sobre la franja de calle Clave.",
+            bluePath: [[0.4, 0.35], [2.4, 0.30], [4.6, 0.35]],
+            blackPath: [[4.55, 0.75], [4.50, 1.85], [4.55, 2.85]]
+          }
+        ]
+      }
+    };
+
+    const CL_BARS = [
+      { name: "Serrano", easy: 28, hard: 2 },
+      { name: "Sotomayor", easy: 20, hard: 6 },
+      { name: "Prat", easy: 11, hard: 2 },
+      { name: "Errázuriz", easy: 6, hard: 2 },
+      { name: "Blanco", easy: 3, hard: 15 },
+      { name: "Cochrane", easy: 4, hard: 22 },
+      { name: "Clave / Almte. Goñi", easy: 0, hard: 15 }
+    ];
+
+    const ARG_BARS = [
+      { name: "Talcahuano", easy: 12, hard: 3 },
+      { name: "Viamonte", easy: 10, hard: 0 },
+      { name: "Tucumán", easy: 9, hard: 0 },
+      { name: "Lavalle / Libertad", easy: 10, hard: 7 },
+      { name: "Cerrito", easy: 5, hard: 5 },
+      { name: "Av. Corrientes", easy: 1, hard: 9 },
+      { name: "Av. Córdoba / Uruguay", easy: 3, hard: 7 }
+    ];
+
+    const TABLE_ROWS = [
+      ["Buenos Aires", "T02", "Talcahuano / Plaza Lavalle y tramo central", "Franja superior hacia Uruguay y descenso por Viamonte / Cerrito"],
+      ["Buenos Aires", "T03", "Nodo central (Libertad) hacia el oriente", "Avance hacia el oriente y quiebre hacia Cerrito / Av. Córdoba"],
+      ["Buenos Aires", "T04", "Cruce transversal por Libertad desde Av. Corrientes", "Borde inferior por Cerrito entre Av. Corrientes y oriente"],
+      ["Buenos Aires", "T09", "Tramo inferior sobre Cerrito hacia Av. Corrientes", "Tramo acotado en el sector inferior hacia Lavalle / Cerrito"],
+      ["Buenos Aires", "T10", "Descenso desde Uruguay / Tribunales hacia Talcahuano", "Tramo superior hacia el oriente y descenso por Viamonte / Cerrito"],
+      ["Buenos Aires", "T11", "Eje central (Talcahuano / Libertad) hacia el oriente", "Conexión desde Av. Corrientes / Libertad hacia borde superior y oriente"],
+      ["Buenos Aires", "T12", "Enlace entre Uruguay / Lavalle y Talcahuano / Plaza Lavalle", "Quiebre entre Lavalle, Libertad y entorno de Teatro Colón / Viamonte"],
+      ["Buenos Aires", "T13", "Trayecto desde Uruguay / Lavalle hacia Libertad / Talcahuano", "Recorrido desde sector oriente / Viamonte hacia Libertad y Av. Corrientes"],
+      ["Buenos Aires", "T14", "Conexión hacia eje central de Talcahuano y Libertad", "Vínculo desde nodo central (Libertad) hacia Cerrito"],
+      ["Valparaíso", "CL-1 a CL-4", "Ejes de mayor comodidad percibida (Serrano horizontal en CL-4, Sotomayor, Prat)", "Tramos de mayor dificultad o rechazo (Clave vertical en CL-4, Cochrane, Blanco, Errázuriz)"]
+    ];
+
+    let appState = {
+      city: "ALL", // "ALL" | "ARG" | "CL"
+      routeId: "ALL-TOTAL",
+      layer: "both",
+      animNonce: 0
+    };
+
+    const tooltipEl = document.getElementById("hoverTooltip");
+    const tooltipDot = document.getElementById("tooltipDot");
+    const tooltipText = document.getElementById("tooltipText");
+
+    function showTooltip(evt, text, color) {
+      tooltipText.textContent = text;
+      tooltipDot.style.background = color;
+      tooltipEl.style.left = evt.clientX + "px";
+      tooltipEl.style.top = evt.clientY + "px";
+      tooltipEl.classList.add("visible");
+    }
+
+    function moveTooltip(evt) {
+      tooltipEl.style.left = evt.clientX + "px";
+      tooltipEl.style.top = evt.clientY + "px";
+    }
+
+    function hideTooltip() {
+      tooltipEl.classList.remove("visible");
+    }
+
+    function showView(viewName) {
+      document.getElementById("view-landing").classList.toggle("active", viewName === "landing");
+      document.getElementById("view-app").classList.toggle("active", viewName === "app");
+      hideTooltip();
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+
+    function setMainTab(tabName) {
+      document.querySelectorAll(".main-tab-btn").forEach((btn) => {
+        btn.classList.toggle("active", btn.dataset.mainTab === tabName);
+      });
+      document.getElementById("tab-viz").style.display = tabName === "viz" ? "block" : "none";
+      document.getElementById("tab-data").style.display = tabName === "data" ? "block" : "none";
+      hideTooltip();
+      if (tabName === "viz") {
+        appState.animNonce += 1;
+        renderVisualization();
+      }
+    }
+
+    function getAllRoutes() {
+      return [...DATA.ARG.routes, ...DATA.CL.routes];
+    }
+
+    function renderChips() {
+      const container = document.getElementById("routeChips");
+      container.innerHTML = "";
+
+      if (appState.city === "ALL") {
+        const items = [
+          { id: "ALL-TOTAL", label: "Todos (13 rutas)" },
+          { id: "ALL-ARG", label: "Solo Buenos Aires (9)" },
+          { id: "ALL-CL", label: "Solo Valparaíso (4)" }
+        ];
+        items.forEach((it) => {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "route-chip" + (it.id === appState.routeId ? " active" : "");
+          btn.textContent = it.label;
+          btn.addEventListener("click", () => {
+            appState.routeId = it.id;
+            appState.animNonce += 1;
+            renderChips();
+            renderVisualization();
+          });
+          container.appendChild(btn);
+        });
+        return;
+      }
+
+      const cityRoutes = DATA[appState.city].routes;
+      const allChip = document.createElement("button");
+      allChip.type = "button";
+      const cityAllId = `${appState.city}-ALL`;
+      allChip.className = "route-chip" + (appState.routeId === cityAllId ? " active" : "");
+      allChip.textContent = `Todas (${cityRoutes.length})`;
+      allChip.addEventListener("click", () => {
+        appState.routeId = cityAllId;
+        appState.animNonce += 1;
+        renderChips();
+        renderVisualization();
+      });
+      container.appendChild(allChip);
+
+      cityRoutes.forEach((r) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "route-chip" + (r.id === appState.routeId ? " active" : "");
+        btn.textContent = r.label;
+        btn.addEventListener("click", () => {
+          appState.routeId = r.id;
+          appState.animNonce += 1;
+          renderChips();
+          renderVisualization();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    // Mapeo abstracto fluido (sin encerrar en un marco rígido)
+    function mapPoint(colF, rowF, offsetIdx = 0) {
+      const xMin = 70, xMax = 1130;
+      const yMin = 70, yMax = 570;
+      const nx = colF / 5.5;
+      const ny = rowF / 3.0;
+
+      // Ligera ondulación orgánica para que la trama abstracta respire
+      const jitterX = Math.sin(offsetIdx * 1.7 + rowF) * 6;
+      const jitterY = Math.cos(offsetIdx * 1.3 + colF) * 6;
+
+      const x = xMin + nx * (xMax - xMin) + jitterX;
+      const y = yMin + ny * (yMax - yMin) + jitterY;
+      return [x, y];
+    }
+
+    // Genera curva suave tipo Catmull-Rom / Bezier a partir de puntos
+    function smoothCurveD(rawPts, offsetIdx = 0) {
+      const pts = rawPts.map(([c, r]) => mapPoint(c, r, offsetIdx));
+      if (pts.length === 0) return "";
+      if (pts.length === 1) return `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      let d = `M ${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const p0 = pts[i === 0 ? i : i - 1];
+        const p1 = pts[i];
+        const p2 = pts[i + 1];
+        const p3 = pts[i + 2 < pts.length ? i + 2 : i + 1];
+
+        const cp1x = p1[0] + (p2[0] - p0[0]) / 6;
+        const cp1y = p1[1] + (p2[1] - p0[1]) / 6;
+        const cp2x = p2[0] - (p3[0] - p1[0]) / 6;
+        const cp2y = p2[1] - (p3[1] - p1[1]) / 6;
+
+        d += ` C ${cp1x.toFixed(1)} ${cp1y.toFixed(1)}, ${cp2x.toFixed(1)} ${cp2y.toFixed(1)}, ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+      }
+      return d;
+    }
+
+    function renderVisualization() {
+      const svg = document.getElementById("routeSvg");
+      const key = appState.animNonce;
+
+      let activeRoutes = [];
+      let titleStr = "";
+      let subStr = "Pasa el cursor sobre las líneas para ver el nombre de la calle y el detalle del recorrido.";
+      let blueSummary = "";
+      let blackSummary = "";
+
+      if (appState.city === "ALL") {
+        if (appState.routeId === "ALL-ARG") {
+          activeRoutes = DATA.ARG.routes;
+          titleStr = "Conjunto Buenos Aires — 9 recorridos superpuestos (T02–T14)";
+          blueSummary = "Concentración en Talcahuano, Plaza Lavalle y Libertad como ejes preferidos.";
+          blackSummary = "Rechazo o desvío recurrente en Av. Corrientes, Viamonte y borde de Cerrito.";
+        } else if (appState.routeId === "ALL-CL") {
+          activeRoutes = DATA.CL.routes;
+          titleStr = "Conjunto Valparaíso — 3 tableros superpuestos (CL-1 a CL-3)";
+          blueSummary = "Preferencia clara por Serrano, Sotomayor y Prat como ejes continuos.";
+          blackSummary = "Dificultad concentrada en Cochrane, Blanco y cruces hacia Errázuriz.";
+        } else {
+          activeRoutes = getAllRoutes();
+          titleStr = "Total Unificado — Valparaíso y Buenos Aires (13 recorridos combinados)";
+          blueSummary = "Ejes de continuidad y menor pendiente: Serrano / Sotomayor (CL) y Talcahuano / Libertad (ARG).";
+          blackSummary = "Tramos de fricción, congestión o desnivel: Cochrane / Blanco (CL) y Av. Corrientes / Cerrito (ARG).";
+        }
+      } else {
+        const cityObj = DATA[appState.city];
+        if (appState.routeId === `${appState.city}-ALL`) {
+          activeRoutes = cityObj.routes;
+          titleStr = `Total ${cityObj.cityLabel} — ${cityRoutesCount(appState.city)} recorridos combinados`;
+          blueSummary = appState.city === "CL"
+            ? "Ejes preferidos en Valparaíso: Serrano, Sotomayor y Prat."
+            : "Ejes preferidos en Buenos Aires: Talcahuano, Plaza Lavalle y Libertad.";
+          blackSummary = appState.city === "CL"
+            ? "Ejes evitados en Valparaíso: Cochrane, Blanco y tramo inferior de Errázuriz."
+            : "Ejes evitados en Buenos Aires: Av. Corrientes, Viamonte y Cerrito.";
+        } else {
+          const single = cityObj.routes.find((r) => r.id === appState.routeId) || cityObj.routes[0];
+          activeRoutes = [single];
+          titleStr = single.title;
+          subStr = single.sub;
+          blueSummary = single.blueText;
+          blackSummary = single.blackText;
+        }
+      }
+
+      document.getElementById("vizRouteTitle").textContent = titleStr;
+      document.getElementById("vizRouteSub").textContent = subStr;
+      document.getElementById("vizBlueText").textContent = blueSummary;
+      document.getElementById("vizBlackText").textContent = blackSummary;
+
+      const isMulti = activeRoutes.length > 1;
+      const baseStroke = isMulti ? 3.6 : 5.6;
+      const haloStroke = isMulti ? 10 : 16;
+
+      let out = `<g class="ambient-grid-layer">`;
+
+      // Ejes abstractos sutiles de calles (sin texto fijo abajo ni recuadros; muestran nombre al pasar el cursor)
+      const activeCities = appState.city === "ALL" ? ["ARG", "CL"] : [appState.city];
+      activeCities.forEach((cKey, cIdx) => {
+        const cData = DATA[cKey];
+        cData.hRows.forEach((rowName, rIdx) => {
+          const y = 70 + (rIdx / 3.0) * 500 + (cIdx * 10);
+          const d = `M 55 ${y.toFixed(1)} Q 600 ${(y + (rIdx % 2 === 0 ? -14 : 14)).toFixed(1)}, 1145 ${y.toFixed(1)}`;
+          const streetTip = `${cData.cityLabel} · Calle ${rowName}`;
+          out += `
+            <path d="${d}" fill="none" stroke="rgba(23, 26, 31, 0.055)" stroke-width="14" stroke-linecap="round"
+              class="street-ribbon"
+              data-tip="${escapeAttr(streetTip)}"
+              data-color="#88909E" />
+          `;
+        });
+
+        cData.vCols.forEach((colName, colIdx) => {
+          const x = 70 + (colIdx / 5.0) * 1060 + (cIdx * 12);
+          const d = `M ${x.toFixed(1)} 52 Q ${(x + (colIdx % 2 === 0 ? 14 : -14)).toFixed(1)} 320, ${x.toFixed(1)} 588`;
+          const streetTip = `${cData.cityLabel} · Calle ${colName}`;
+          out += `
+            <path d="${d}" fill="none" stroke="rgba(23, 26, 31, 0.05)" stroke-width="14" stroke-linecap="round"
+              class="street-ribbon"
+              data-tip="${escapeAttr(streetTip)}"
+              data-color="#88909E" />
+          `;
+        });
+      });
+
+      out += `</g>`;
+
+      // Trazos negros (peor ruta)
+      if (appState.layer === "both" || appState.layer === "avoided") {
+        activeRoutes.forEach((rt, idx) => {
+          const offset = isMulti ? idx + 1 : 0;
+          const d = smoothCurveD(rt.blackPath, offset);
+          const [bx0, by0] = mapPoint(...rt.blackPath[0], offset);
+          const [bx1, by1] = mapPoint(...rt.blackPath[rt.blackPath.length - 1], offset);
+          const tip = `${rt.city} (${rt.label}) · Negro: ${rt.blackStreets}`;
+          const dur = (3.0 + (idx % 4) * 0.45).toFixed(2);
+
+          out += `
+            <g class="interactive-route-group" data-tip="${escapeAttr(tip)}" data-color="#171A1F" key="b-${key}-${idx}">
+              <path d="${d}" fill="none" stroke="#171A1F" stroke-width="${haloStroke}" stroke-linecap="round" class="route-halo-black"/>
+              <path d="${d}" fill="none" stroke="#171A1F" stroke-width="${baseStroke}" stroke-linecap="round" stroke-opacity="${isMulti ? 0.65 : 0.85}" class="route-draw-in"/>
+              <path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="${isMulti ? 1.8 : 2.6}" stroke-linecap="round" class="route-pulse-black"/>
+              <path d="${d}" fill="none" stroke="transparent" stroke-width="22" stroke-linecap="round"/>
+              <circle cx="${bx0.toFixed(1)}" cy="${by0.toFixed(1)}" r="${isMulti ? 4.5 : 7}" fill="#171A1F"/>
+              <rect x="${(bx1 - (isMulti ? 4 : 6)).toFixed(1)}" y="${(by1 - (isMulti ? 4 : 6)).toFixed(1)}" width="${isMulti ? 8 : 12}" height="${isMulti ? 8 : 12}" rx="2" fill="#171A1F"/>
+              <circle r="${isMulti ? 4.2 : 6}" fill="#171A1F" stroke="#FFFFFF" stroke-width="1.6">
+                <animateMotion dur="${dur}s" repeatCount="indefinite" path="${d}" />
+              </circle>
+            </g>
+          `;
+        });
+      }
+
+      // Trazos azules (mejor ruta)
+      if (appState.layer === "both" || appState.layer === "preferred") {
+        activeRoutes.forEach((rt, idx) => {
+          const offset = isMulti ? idx + 1 : 0;
+          const d = smoothCurveD(rt.bluePath, offset);
+          const [px0, py0] = mapPoint(...rt.bluePath[0], offset);
+          const [px1, py1] = mapPoint(...rt.bluePath[rt.bluePath.length - 1], offset);
+          const tip = `${rt.city} (${rt.label}) · Azul: ${rt.blueStreets}`;
+          const dur = (2.5 + (idx % 4) * 0.4).toFixed(2);
+
+          out += `
+            <g class="interactive-route-group" data-tip="${escapeAttr(tip)}" data-color="#1D63B8" key="p-${key}-${idx}">
+              <path d="${d}" fill="none" stroke="#1D63B8" stroke-width="${haloStroke + 2}" stroke-linecap="round" class="route-halo-blue"/>
+              <path d="${d}" fill="none" stroke="#1D63B8" stroke-width="${baseStroke + 0.5}" stroke-linecap="round" stroke-opacity="${isMulti ? 0.78 : 0.96}" class="route-draw-in"/>
+              <path d="${d}" fill="none" stroke="#DCEBFF" stroke-width="${isMulti ? 2.0 : 2.9}" stroke-linecap="round" class="route-pulse-blue"/>
+              <path d="${d}" fill="none" stroke="transparent" stroke-width="22" stroke-linecap="round"/>
+              <circle cx="${px0.toFixed(1)}" cy="${py0.toFixed(1)}" r="${isMulti ? 5 : 7.5}" fill="#1D63B8" stroke="#FFFFFF" stroke-width="1.8"/>
+              <circle cx="${px1.toFixed(1)}" cy="${py1.toFixed(1)}" r="${isMulti ? 5 : 7.5}" fill="#FFFFFF" stroke="#1D63B8" stroke-width="2.6"/>
+              <circle r="${isMulti ? 4.6 : 6.5}" fill="#1D63B8" stroke="#FFFFFF" stroke-width="1.8">
+                <animateMotion dur="${dur}s" repeatCount="indefinite" path="${d}" />
+              </circle>
+            </g>
+          `;
+        });
+      }
+
+      svg.innerHTML = out;
+      attachHoverListeners();
+    }
+
+    function cityRoutesCount(cKey) {
+      return DATA[cKey].routes.length;
+    }
+
+    function escapeAttr(str) {
+      return String(str).replace(/"/g, "&quot;");
+    }
+
+    function attachHoverListeners() {
+      const hoverables = document.querySelectorAll("#routeSvg [data-tip]");
+      hoverables.forEach((el) => {
+        el.addEventListener("mouseenter", (e) => {
+          showTooltip(e, el.getAttribute("data-tip"), el.getAttribute("data-color") || "#1D63B8");
+        });
+        el.addEventListener("mousemove", moveTooltip);
+        el.addEventListener("mouseleave", hideTooltip);
+      });
+    }
+
+    function renderBars(elId, items) {
+      const el = document.getElementById(elId);
+      const maxTot = Math.max(...items.map((x) => x.easy + x.hard), 1);
+      el.innerHTML = items.map((x) => {
+        const tot = x.easy + x.hard;
+        const wPct = Math.max((tot / maxTot) * 100, 5);
+        const bluePct = tot > 0 ? (x.easy / tot) * 100 : 50;
+        const blackPct = 100 - bluePct;
+        return `
+          <div class="bar-item">
+            <div class="bar-top">
+              <strong>${x.name}</strong>
+              <span class="mono" style="font-size:0.72rem;color:var(--ink-soft)">Azul: ${x.easy} · Negro: ${x.hard}</span>
+            </div>
+            <div class="bar-track" style="width:${wPct.toFixed(1)}%">
+              <div class="fill-blue" style="width:${bluePct.toFixed(1)}%"></div>
+              <div class="fill-black" style="width:${blackPct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function renderTable() {
+      document.getElementById("dataTableBody").innerHTML = TABLE_ROWS.map(([c, r, b, k]) => `
+        <tr>
+          <td><strong>${c}</strong></td>
+          <td class="mono">${r}</td>
+          <td>${b}</td>
+          <td>${k}</td>
+        </tr>
+      `).join("");
+    }
+
+    document.getElementById("btnEnterViz").addEventListener("click", () => {
+      showView("app");
+      setMainTab("viz");
+    });
+
+    document.getElementById("btnBackCover").addEventListener("click", () => {
+      showView("landing");
+    });
+
+    document.getElementById("btnReplayRoute").addEventListener("click", () => {
+      appState.animNonce += 1;
+      renderVisualization();
+    });
+
+    document.querySelectorAll(".main-tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setMainTab(btn.dataset.mainTab));
+    });
+
+    document.querySelectorAll(".city-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".city-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        appState.city = btn.dataset.city;
+        if (appState.city === "ALL") {
+          appState.routeId = "ALL-TOTAL";
+        } else {
+          appState.routeId = `${appState.city}-ALL`;
+        }
+        appState.animNonce += 1;
+        renderChips();
+        renderVisualization();
+      });
+    });
+
+    document.querySelectorAll(".layer-btn[data-layer]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".layer-btn[data-layer]").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        appState.layer = btn.dataset.layer;
+        appState.animNonce += 1;
+        renderVisualization();
+      });
+    });
+
+    renderChips();
+    renderVisualization();
+    renderBars("clBars", CL_BARS);
+    renderBars("argBars", ARG_BARS);
+    renderTable();
+  </script>
+</body>
+</html>
